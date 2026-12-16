@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>2D Matrix Visualiser</title>
+
+<style>
+body {
+    background: #151923;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    padding: 20px;
+    margin: 0;
+}
+
+h1 {
+    color: #65baff;
+    margin-bottom: 10px;
+}
+
+.main-container {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 30px;
+    max-width: 1100px;
+    margin: 30px auto;
+}
+
+.canvas-section {
+    flex: 1;
+    min-width: 0;
+}
+
+canvas {
+    width: 100%;
+    max-width: 650px;
+    background: #202735;
+    border: 1px solid #46536a;
+    border-radius: 10px;
+}
+
+.legend {
+    margin: 15px;
+}
+
+.white { color: white; }
+.blue { color: #42aaff; }
+
+/* Side control panel */
+.controls-panel {
+    width: 280px;
+    flex-shrink: 0;
+    background: #202735;
+    border: 1px solid #46536a;
+    border-radius: 12px;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.controls-panel h3 {
+    color: #65baff;
+    margin-top: 5px;
+}
+
+.matrix {
+    display: grid;
+    grid-template-columns: 65px 65px;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px auto;
+}
+
+input {
+    width: 55px;
+    padding: 10px 5px;
+    text-align: center;
+    font-size: 20px;
+    background: #252e3c;
+    color: white;
+    border: 1px solid #65baff;
+    border-radius: 5px;
+}
+
+.matrix-label {
+    margin: 15px;
+    color: #cbd5e1;
+    line-height: 1.8;
+}
+
+.buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+button {
+    padding: 11px;
+    background: #2389db;
+    color: white;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #42aaff;
+}
+
+#info {
+    color: #65baff;
+    font-size: 15px;
+    margin-top: 20px;
+    line-height: 1.6;
+}
+
+/* Responsive layout */
+@media (max-width: 750px) {
+    .main-container {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .canvas-section {
+        width: 100%;
+    }
+
+    .controls-panel {
+        width: 100%;
+        max-width: 400px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>2D Matrix Transformation</h1>
+<p>Change the matrix and watch the square transform.</p>
+
+<div class="main-container">
+
+    <!-- LEFT SIDE: CANVAS -->
+    <div class="canvas-section">
+
+        <canvas id="grid" width="650" height="550"></canvas>
+
+        <div class="legend">
+            <span class="white">■ Original square</span>
+            &nbsp;&nbsp;
+            <span class="blue">■ Transformed square</span>
+        </div>
+
+    </div>
+
+    <!-- RIGHT SIDE: CONTROLS -->
+    <div class="controls-panel">
+
+        <h3>Transformation Matrix</h3>
+
+        <div class="matrix">
+            <input id="a" type="number" value="1" step="0.1">
+            <input id="b" type="number" value="0" step="0.1">
+            <input id="c" type="number" value="0" step="0.1">
+            <input id="d" type="number" value="1" step="0.1">
+        </div>
+
+        <div class="matrix-label">
+            [ a &nbsp; b ]<br>
+            [ c &nbsp; d ]
+        </div>
+
+        <h3>Transformation Presets</h3>
+
+        <div class="buttons">
+            <button onclick="preset(1,0,0,1)">Identity</button>
+            <button onclick="preset(2,0,0,2)">Scale</button>
+            <button onclick="preset(0,-1,1,0)">Rotate 90°</button>
+            <button onclick="preset(1,1,0,1)">Shear</button>
+            <button onclick="preset(-1,0,0,1)">Reflect X</button>
+            <button onclick="preset(0,0,0,0)">Collapse</button>
+        </div>
+
+        <p id="info"></p>
+
+    </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("grid");
+const ctx = canvas.getContext("2d");
+
+const scale = 45;
+const ox = canvas.width / 2;
+const oy = canvas.height / 2;
+
+function point(x,y) {
+    return {
+        x: ox + x*scale,
+        y: oy - y*scale
+    };
+}
+
+function drawGrid() {
+    ctx.clearRect(0,0,650,550);
+
+    // Grid
+    ctx.strokeStyle = "#354153";
+    ctx.lineWidth = 1;
+
+    for(let x=-7; x<=7; x++) {
+        const p = point(x,0);
+        ctx.beginPath();
+        ctx.moveTo(p.x,0);
+        ctx.lineTo(p.x,550);
+        ctx.stroke();
+    }
+
+    for(let y=-6; y<=6; y++) {
+        const p = point(0,y);
+        ctx.beginPath();
+        ctx.moveTo(0,p.y);
+        ctx.lineTo(650,p.y);
+        ctx.stroke();
+    }
+
+    // Axes
+    ctx.strokeStyle = "#aab8ca";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.moveTo(0,oy);
+    ctx.lineTo(650,oy);
+    ctx.moveTo(ox,0);
+    ctx.lineTo(ox,550);
+    ctx.stroke();
+
+    // Axis labels
+    ctx.fillStyle = "#dce5f1";
+    ctx.font = "13px Arial";
+
+    for(let x=-6; x<=6; x++) {
+        if(x===0) continue;
+        const p=point(x,0);
+        ctx.fillText(x,p.x-4,oy+17);
+    }
+
+    for(let y=-5; y<=5; y++) {
+        if(y===0) continue;
+        const p=point(0,y);
+        ctx.fillText(y,ox+8,p.y+4);
+    }
+
+    ctx.fillText("X",625,oy-10);
+    ctx.fillText("Y",ox+10,15);
+    ctx.fillText("O",ox+7,oy+15);
+}
+
+function drawSquare(vertices,color,fill) {
+    ctx.beginPath();
+
+    vertices.forEach((v,i)=>{
+        const p=point(v[0],v[1]);
+        if(i===0) ctx.moveTo(p.x,p.y);
+        else ctx.lineTo(p.x,p.y);
+    });
+
+    ctx.closePath();
+    ctx.fillStyle=fill;
+    ctx.fill();
+    ctx.strokeStyle=color;
+    ctx.lineWidth=3;
+    ctx.stroke();
+
+    // Draw vertices
+    vertices.forEach((v,i)=>{
+        const p=point(v[0],v[1]);
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,4,0,Math.PI*2);
+        ctx.fillStyle=color;
+        ctx.fill();
+    });
+}
+
+function update() {
+    const a=Number(document.getElementById("a").value);
+    const b=Number(document.getElementById("b").value);
+    const c=Number(document.getElementById("c").value);
+    const d=Number(document.getElementById("d").value);
+
+    const original=[
+        [0,0],[1,0],[1,1],[0,1]
+    ];
+
+    const transformed=original.map(([x,y])=>[
+        a*x+b*y,
+        c*x+d*y
+    ]);
+
+    drawGrid();
+
+    // Original square
+    drawSquare(
+        original,
+        "#ffffff",
+        "rgba(255,255,255,0.08)"
+    );
+
+    // Transformed square
+    drawSquare(
+        transformed,
+        "#42aaff",
+        "rgba(66,170,255,0.25)"
+    );
+
+    const det=a*d-b*c;
+
+    document.getElementById("info").textContent =
+        "Determinant: "+det.toFixed(3)+
+        " | Area scale: "+Math.abs(det).toFixed(3);
+}
+
+function preset(a,b,c,d) {
+    document.getElementById("a").value=a;
+    document.getElementById("b").value=b;
+    document.getElementById("c").value=c;
+    document.getElementById("d").value=d;
+    update();
+}
+
+// Update when inputs change
+["a","b","c","d"].forEach(id=>{
+    document.getElementById(id).addEventListener("input",update);
+});
+
+update();
+</script>
+
+</body>
+</html>
